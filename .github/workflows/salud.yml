@@ -25,7 +25,7 @@ concurrency:
 jobs:
   salud:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # 9 chequeos con reintento, en el peor caso todos por timeout
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,7 +58,9 @@ jobs:
           if [ "$RESULTADO" = "success" ]; then
             if [ -n "$abierto" ]; then
               printf '✅ Volvió a estar sano (%s, hora de Zúrich).\n\n%s\n\n[Corrida](%s)\n' "$ahora" "$(cat "$REPORTE")" "$CORRIDA" \
-                | gh issue close "$abierto" --comment-file -
+                | gh issue comment "$abierto" --body-file -
+              # `gh issue close` no tiene --comment-file: primero el comentario, después el cierre.
+              gh issue close "$abierto"
             fi
             exit 0
           fi

@@ -174,9 +174,19 @@ const CHEQUEOS = [
 async function main() {
   console.log(`\nSalud de ${SITE}\n`);
   const res = [];
+  // Un chequeo que falla se reintenta una vez a los 15 s antes de contar como
+  // falla: el 05/12/2026 un 502 suelto de la Management API de Supabase (con la
+  // base y el sitio bien) abrió un issue.
+  const conReintento = async (fn) => {
+    try { return await fn(); } catch (err) {
+      if (err instanceof Salteado) throw err;
+      await new Promise((r) => setTimeout(r, 15_000));
+      return fn();
+    }
+  };
   for (const [nombre, fn] of CHEQUEOS) {
     try {
-      res.push({ nombre, estado: 'ok', detalle: await fn() });
+      res.push({ nombre, estado: 'ok', detalle: await conReintento(fn) });
     } catch (err) {
       const salteado = err instanceof Salteado;
       const detalle = err.name === 'TimeoutError' ? `no respondió en ${TIMEOUT_MS / 1000} s` : err.message;
